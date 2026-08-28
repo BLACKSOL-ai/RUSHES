@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rushes — The AI Film Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F1116; --ink-soft:#171A21; --ink-card:#1C2029; --ink-line:#2A2E38;
+    --safelight:#C6FF3D; --safelight-dim:#4C5C16; --red:#D6432E;
+    --grain:#9199A6; --white:#F5F3EE;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--ink);color:var(--white);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Big Shoulders Display',sans-serif;font-weight:800;text-transform:uppercase;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;border:none;}
+  :focus-visible{outline:2px solid var(--safelight);outline-offset:3px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+  section{padding:100px 0;}
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:0.045;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  header{position:sticky;top:0;z-index:100;background:rgba(15,17,22,0.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--ink-line);}
+  .scroll-progress{position:absolute;top:0;left:0;height:2px;width:0%;background:var(--safelight);box-shadow:0 0 8px 1px rgba(198,255,61,0.7);z-index:101;transition:width .08s linear;}
+  .hero{position:relative;}
+  .hero-spotlight{position:absolute;top:-80px;left:0;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,rgba(198,255,61,0.10),transparent 68%);transform:translate(-50%,-50%);transition:left .5s ease,top .5s ease;}
+  @media(max-width:800px){.hero-spotlight{display:none;}}
+  .hero .wrap{position:relative;z-index:1;}
+
+  .generate-box{max-width:640px;margin:40px auto 0;background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:20px 22px;text-align:left;}
+  .generate-label{color:var(--safelight);font-size:11px;letter-spacing:0.12em;margin-bottom:10px;}
+  .generate-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .generate-input{flex:1;min-width:220px;background:var(--ink-soft);border:1px solid var(--ink-line);padding:14px 16px;color:var(--white);font-family:'Inter';font-size:14px;border-radius:8px;}
+  .generate-input::placeholder{color:var(--grain);}
+  .generate-input:focus{outline:none;border-color:var(--safelight-dim);}
+  .generate-btn{white-space:nowrap;}
+  .generate-btn:disabled{opacity:0.6;cursor:default;transform:none;}
+  .generate-note{margin-top:12px;font-size:12px;color:var(--grain);text-align:left;}
+  nav.wrap{display:flex;align-items:center;justify-content:space-between;height:76px;}
+  .logo{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:0.04em;}
+  .logo .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px 2px rgba(214,67,46,0.7);animation:blink 2.4s infinite;}
+  @keyframes blink{0%,45%{opacity:1;}50%,95%{opacity:0.25;}100%{opacity:1;}}
+  .navlinks{display:none;align-items:center;gap:32px;font-size:14px;color:var(--grain);}
+  @media(min-width:900px){.navlinks{display:flex;}}
+  .navlinks a:hover{color:var(--white);}
+  .cta{background:var(--safelight);color:var(--ink);padding:11px 22px;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:0.02em;transition:transform .18s ease, background .18s ease;display:none;}
+  .cta:hover{background:#DFFF6B;transform:translateY(-1px);}
+  @media(min-width:720px){.cta{display:inline-block;}}
+
+  /* HERO */
+  .hero{padding:90px 0 30px;text-align:center;}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--ink-card);border:1px solid var(--ink-line);padding:7px 16px;border-radius:100px;font-size:12px;color:var(--grain);margin-bottom:28px;}
+  .pill b{color:var(--safelight);}
+  h1.hero-title{font-size:clamp(40px,7.5vw,84px);line-height:0.98;letter-spacing:-0.01em;max-width:900px;margin:0 auto;}
+  h1.hero-title .accent{color:var(--safelight);}
+  .hero-sub{margin:26px auto 0;max-width:560px;font-size:17px;line-height:1.6;color:#C9CCD3;}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px;justify-content:center;}
+  .primary-btn{background:var(--safelight);color:var(--ink);padding:15px 28px;border-radius:8px;font-size:15px;font-weight:700;transition:transform .18s ease, background .18s ease;position:relative;overflow:hidden;isolation:isolate;}
+  .primary-btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(115deg,transparent,rgba(255,255,255,0.55),transparent);transform:skewX(-18deg);transition:left .6s ease;}
+  .primary-btn:hover::after{left:130%;}
+  .primary-btn:hover{background:#DFFF6B;transform:translateY(-1px);}
+  .ghost-btn{border:1px solid var(--ink-line);padding:14px 26px;border-radius:8px;font-size:15px;color:var(--white);transition:border-color .18s ease;}
+  .ghost-btn:hover{border-color:var(--grain);}
+  .trust-line{margin-top:18px;font-size:12px;color:var(--grain);}
+
+  .hero-visual{margin-top:64px;position:relative;}
+  .filmstrip{display:flex;background:#000;border-top:14px solid #050505;border-bottom:14px solid #050505;position:relative;overflow:hidden;border-radius:10px;}
+  .frame{flex:1 0 16.6%;aspect-ratio:3/4;position:relative;border-right:1px solid #000;}
+  .frame:last-child{border-right:none;}
+  .frame .fill{position:absolute;inset:0;}
+  .frame:nth-child(1) .fill{background:linear-gradient(160deg,#2b2440,#0f1116);}
+  .frame:nth-child(2) .fill{background:linear-gradient(160deg,#3d2416,#0f1116);}
+  .frame:nth-child(3) .fill{background:linear-gradient(160deg,#173327,#0f1116);}
+  .frame:nth-child(4) .fill{background:linear-gradient(160deg,#3a1620,#0f1116);}
+  .frame:nth-child(5) .fill{background:linear-gradient(160deg,#1c2740,#0f1116);}
+  .frame:nth-child(6) .fill{background:linear-gradient(160deg,#3a2e12,#0f1116);}
+  .scanbar{position:absolute;top:0;bottom:0;width:2px;background:var(--safelight);box-shadow:0 0 18px 4px rgba(198,255,61,0.8);z-index:4;animation:scan 5s ease-in-out infinite;}
+  @keyframes scan{0%{left:0%;}50%{left:100%;}100%{left:0%;}}
+  @media(prefers-reduced-motion:reduce){.scanbar,.logo .dot{animation:none !important;}}
+
+  /* SECTION HEAD */
+  .section-head{max-width:640px;margin:0 auto 60px;text-align:center;}
+  .section-tag{color:var(--safelight);font-size:12px;letter-spacing:0.22em;margin-bottom:14px;}
+  .section-title{font-size:clamp(28px,4vw,48px);line-height:1.05;}
+  .section-sub{margin-top:14px;color:var(--grain);font-size:15px;}
+
+  /* 3-STEP WORKFLOW (Crayo-style) */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+  .step-card{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:30px;position:relative;overflow:hidden;}
+  .step-num{font-family:'JetBrains Mono',monospace;color:var(--safelight);font-size:13px;margin-bottom:16px;}
+  .step-visual{aspect-ratio:16/10;border-radius:10px;margin-bottom:20px;background:linear-gradient(150deg,#22262f,#12141a);border:1px solid var(--ink-line);position:relative;overflow:hidden;}
+  .step-visual::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(198,255,61,0.16),transparent 60%);}
+  .step-card h3{font-size:20px;margin-bottom:8px;}
+  .step-card p{font-size:14px;color:var(--grain);line-height:1.55;}
+
+  /* mock UI inside step visuals */
+  .mock-script{padding:22px;display:flex;flex-direction:column;gap:14px;justify-content:center;height:100%;}
+  .mock-label{color:var(--safelight);font-size:11px;letter-spacing:0.08em;}
+  .mock-example{font-size:13px;line-height:1.55;color:#C9CCD3;font-style:italic;}
+
+  .mock-dailies{padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%;}
+  .mock-thumb{border-radius:5px;background:linear-gradient(150deg,#262b35,#12141a);border:1px solid var(--ink-line);position:relative;}
+  .mock-thumb.pick{border-color:var(--safelight);box-shadow:0 0 0 1px var(--safelight);}
+  .thumb-tag{position:absolute;bottom:5px;left:6px;font-size:9px;color:rgba(245,243,238,0.5);}
+  .mock-thumb.pick .thumb-tag{color:var(--safelight);}
+
+  .mock-release{padding:20px;display:flex;flex-direction:column;justify-content:center;gap:16px;height:100%;}
+  .mock-waveform{display:flex;align-items:flex-end;gap:4px;height:40px;}
+  .mock-waveform span{flex:1;background:var(--safelight);opacity:0.55;border-radius:2px;}
+  .mock-waveform span:nth-child(odd){height:60%;} .mock-waveform span:nth-child(even){height:100%;}
+  .mock-waveform span:nth-child(3n){height:35%;}
+  .mock-formats{display:flex;gap:8px;flex-wrap:wrap;}
+  .mock-formats span{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--grain);border:1px solid var(--ink-line);padding:5px 9px;border-radius:5px;}
+
+  /* editor bay extras */
+  .editor-bar{position:relative;}
+  .editor-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;color:var(--grain);}
+  .editor-preview{position:absolute;inset:0;bottom:70px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(198,255,61,0.08),transparent 65%);}
+  .editor-playhead{width:2px;height:60%;background:var(--safelight);box-shadow:0 0 12px 2px rgba(198,255,61,0.6);}
+  .editor-tc{position:absolute;bottom:14px;right:16px;font-size:12px;color:var(--safelight);}
+  .track-label{font-size:10px;color:var(--grain);width:24px;flex-shrink:0;}
+  .editor-body .timeline{gap:5px;}
+
+  /* EDITOR SHOWCASE */
+  .editor-panel{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:16px;padding:14px;box-shadow:0 40px 80px -30px rgba(0,0,0,0.6);}
+  .editor-bar{display:flex;gap:6px;padding:8px 10px;}
+  .editor-bar span{width:10px;height:10px;border-radius:50%;background:var(--ink-line);}
+  .editor-body{aspect-ratio:16/9;border-radius:10px;background:linear-gradient(135deg,#1a1d24,#0d0f14);position:relative;overflow:hidden;}
+  .editor-body .timeline{position:absolute;bottom:0;left:0;right:0;height:70px;background:rgba(0,0,0,0.4);border-top:1px solid var(--ink-line);display:flex;align-items:center;gap:4px;padding:0 14px;}
+  .editor-body .clip{height:38px;flex:1;background:linear-gradient(90deg,var(--safelight-dim),var(--safelight));border-radius:4px;opacity:0.7;}
+
+  /* FEATURE GRID (Crayo icon-tile style) */
+  .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;}
+  .feature-tile{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:28px;transition:border-color .2s ease, transform .2s ease, background .2s ease;}
+  .feature-tile:hover{border-color:var(--safelight-dim);transform:translateY(-3px);background:#1F232C;}
+  .feature-icon{width:44px;height:44px;border-radius:10px;background:var(--ink-soft);border:1px solid var(--ink-line);display:flex;align-items:center;justify-content:center;margin-bottom:18px;color:var(--safelight);}
+  .feature-role{display:block;font-size:10px;letter-spacing:0.14em;color:var(--grain);margin-bottom:10px;}
+  .feature-tile h3{font-size:17px;margin-bottom:8px;font-weight:600;}
+  .feature-tile p{font-size:13px;color:var(--grain);line-height:1.55;}
+
+  /* STATS BANNER */
+  .stats-banner{background:linear-gradient(135deg,#1a1512,#0F1116 60%);border:1px solid var(--ink-line);border-radius:20px;padding:56px 40px;text-align:center;}
+  .stats-banner .big{font-size:clamp(36px,6vw,64px);color:var(--safelight);}
+  .stats-row{display:flex;flex-wrap:wrap;justify-content:center;gap:56px;margin-top:36px;}
+  .stat b{display:block;font-size:28px;}
+  .stat span{font-size:12px;color:var(--grain);letter-spacing:0.06em;}
+
+  /* TESTIMONIALS */
+  .testi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;}
+  .testi-card{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:24px;}
+  .testi-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .avatar{
+    width:42px;height:42px;border-radius:50%;position:relative;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Big Shoulders Display',sans-serif;font-weight:700;font-size:17px;color:rgba(15,17,22,0.85);
+    border:2px solid var(--ink-line);
+  }
+  .avatar-1{background:linear-gradient(135deg,#C6FF3D,#4C5C16);}
+  .avatar-2{background:linear-gradient(135deg,#FF8A3D,#7A4A24);}
+  .avatar-3{background:linear-gradient(135deg,#7EC8FF,#1C3A5C);}
+  .platform-badge{
+    position:absolute;bottom:-3px;right:-3px;width:17px;height:17px;border-radius:50%;
+    background:var(--ink-card);border:2px solid var(--ink-card);
+    display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--white);
+  }
+  .platform-badge.yt{background:#D6432E;}
+  .platform-badge.ig{background:#8B5CF6;}
+  .testi-name{font-size:14px;font-weight:600;}
+  .testi-handle{font-size:11px;color:var(--grain);margin-top:2px;}
+  .testi-card p{font-size:14px;color:#C9CCD3;line-height:1.6;}
+  .testi-foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--ink-line);font-size:10px;letter-spacing:0.1em;color:var(--safelight);}
+
+  /* FOUNDER */
+  /* CHARACTER STYLES */
+  .style-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+  .style-card{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:22px;transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;}
+  .style-card:hover{border-color:var(--safelight-dim);transform:translateY(-3px);}
+  .style-card.premium{position:relative;border-color:#333a29;background:linear-gradient(180deg,#1F232C 0%,var(--ink-card) 30%);}
+  .style-card.premium::before{content:"";position:absolute;top:0;left:16px;right:16px;height:2px;background:linear-gradient(90deg,transparent,var(--safelight),transparent);opacity:0.7;}
+  .style-card.premium:hover{box-shadow:0 24px 60px -22px rgba(198,255,61,0.3);border-color:var(--safelight-dim);}
+  .style-visual{aspect-ratio:4/3;border-radius:10px;margin-bottom:18px;position:relative;overflow:hidden;border:1px solid var(--ink-line);display:flex;align-items:center;justify-content:center;padding:12px;transition:transform .35s ease;}
+  .style-card.premium:hover .style-visual{transform:scale(1.015);}
+  .style-visual .sweep{position:absolute;top:0;bottom:0;width:40%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(198,255,61,0.09),transparent);animation:sweep 6s ease-in-out infinite;}
+  @keyframes sweep{0%{left:-45%;}55%{left:105%;}100%{left:105%;}}
+  @media(prefers-reduced-motion:reduce){.style-visual .sweep{animation:none;display:none;}}
+  .consistency-strip{display:flex;align-items:center;gap:6px;margin:14px 0 4px;}
+  .consistency-strip .c-frame{width:20px;height:20px;border-radius:4px;background:linear-gradient(150deg,#4a4d54,#0d0f12);border:1px solid var(--ink-line);flex-shrink:0;}
+  .consistency-strip .c-frame.c-real{background:radial-gradient(circle at 40% 35%,#EAC29B,#4f3a2c 75%);}
+  .consistency-strip .c-frame.c-styl{background:radial-gradient(circle at 40% 35%,#FFB066,#3a2e5e 75%);}
+  .consistency-strip .c-check{display:flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--safelight);letter-spacing:0.05em;margin-left:2px;}
+  .style-visual .corner{position:absolute;width:16px;height:16px;border-color:rgba(245,243,238,0.55);z-index:3;}
+  .style-visual .corner.tl{top:8px;left:8px;border-top:1.5px solid;border-left:1.5px solid;}
+  .style-visual .corner.tr{top:8px;right:8px;border-top:1.5px solid;border-right:1.5px solid;}
+  .style-visual .corner.bl{bottom:8px;left:8px;border-bottom:1.5px solid;border-left:1.5px solid;}
+  .style-visual .corner.br{bottom:8px;right:8px;border-bottom:1.5px solid;border-right:1.5px solid;}
+  .style-visual .readout{position:absolute;top:8px;left:30px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.06em;color:rgba(245,243,238,0.6);z-index:3;}
+  .style-visual .rec{position:absolute;top:9px;right:30px;display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(245,243,238,0.6);z-index:3;}
+  .style-visual .rec .rdot{width:5px;height:5px;border-radius:50%;background:var(--red);box-shadow:0 0 6px 1px rgba(214,67,46,0.8);}
+  .style-visual::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 40px 8px rgba(0,0,0,0.35);}
+  .style-card.premium .style-visual{border-color:var(--safelight-dim);}
+  .style-card.premium .style-visual .corner{border-color:var(--safelight);}
+  .style-visual svg{width:100%;height:100%;position:relative;z-index:2;}
+  .style-animated{background:linear-gradient(150deg,#2b2440 0%,#4a3a6e 45%,#12141a 100%);}
+  .style-animated::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 65% 30%,rgba(198,255,61,0.18),transparent 55%);}
+  .style-realistic{background:linear-gradient(150deg,#2a2d33 0%,#4a4d54 45%,#0d0f12 100%);}
+  .style-realistic::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 35% 25%,rgba(245,243,238,0.1),transparent 60%);}
+  .style-stylized{background:linear-gradient(150deg,#3a1620 0%,#6e2f3d 45%,#12141a 100%);}
+  .style-stylized::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 60% 60%,rgba(255,138,61,0.14),transparent 55%);}
+  .style-tier{color:var(--safelight);font-size:10px;letter-spacing:0.1em;}
+  .style-card h3{font-size:18px;margin:8px 0 8px;}
+  .style-card p{font-size:13px;color:var(--grain);line-height:1.55;}
+
+  .founder-solo{max-width:560px;margin:0 auto;text-align:center;}
+  .founder-avatar{width:64px;height:64px;font-size:22px;margin:0 auto 16px;}
+  .founder-solo-tag{color:var(--safelight);font-size:11px;letter-spacing:0.14em;}
+  .founder-solo-copy{margin-top:18px;font-size:15px;line-height:1.65;color:#C9CCD3;}
+
+  /* FAQ */
+  .faq{max-width:720px;margin:0 auto;}
+  .faq-item{border-bottom:1px solid var(--ink-line);}
+  .faq-q{padding:22px 4px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:16px;font-weight:600;}
+  .faq-q .plus{color:var(--safelight);font-size:20px;transition:transform .2s ease;flex-shrink:0;margin-left:16px;}
+  .faq-item.open .plus{transform:rotate(45deg);}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+  .faq-item.open .faq-a{max-height:200px;}
+  .faq-a p{padding:0 4px 22px;font-size:14px;color:var(--grain);line-height:1.6;}
+
+  /* CTA BANNER */
+  .banner{background:var(--ink-soft);border-top:1px solid var(--ink-line);border-bottom:1px solid var(--ink-line);padding:100px 0;text-align:center;}
+  .banner-title{font-size:clamp(36px,6.5vw,72px);line-height:0.98;}
+  .banner-title .accent{color:var(--safelight);}
+  .banner-form{display:flex;gap:10px;margin:34px auto 0;flex-wrap:wrap;max-width:440px;justify-content:center;}
+  .banner-form input{flex:1;min-width:220px;background:var(--ink-card);border:1px solid var(--ink-line);padding:14px 16px;color:var(--white);font-family:'Inter';font-size:14px;border-radius:8px;}
+  .banner-form input::placeholder{color:var(--grain);}
+
+  /* FOOTER — big directory, Crayo-style */
+  /* PRICING */
+  .pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+  .plan{background:var(--ink-card);border:1px solid var(--ink-line);border-radius:14px;padding:32px 26px;position:relative;display:flex;flex-direction:column;}
+  .plan.featured{border-color:var(--safelight);background:linear-gradient(180deg,rgba(198,255,61,0.05),transparent 45%);}
+  .plan-badge{position:absolute;top:-11px;right:24px;background:var(--safelight);color:var(--ink);font-size:10px;letter-spacing:0.08em;padding:4px 10px;border-radius:100px;font-weight:700;}
+  .plan-slate{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--grain);margin-bottom:14px;}
+  .plan-name{font-size:26px;margin-bottom:6px;}
+  .plan-price{font-size:14px;color:var(--grain);margin-bottom:24px;}
+  .plan-price b{color:var(--white);font-size:30px;font-weight:700;}
+  .plan ul{list-style:none;margin-bottom:26px;flex:1;}
+  .plan li{font-size:13px;color:#C9CCD3;padding:10px 0;border-top:1px solid var(--ink-line);}
+  .plan li:first-child{border-top:none;}
+  .plan .primary-btn,.plan .ghost-btn{text-align:center;}
+
+  footer{padding:56px 0 40px;}
+  .foot-grid{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:30px;padding-bottom:44px;border-bottom:1px solid var(--ink-line);}
+  @media(max-width:800px){.foot-grid{grid-template-columns:repeat(2,1fr);}}
+  .foot-brand .logo{margin-bottom:14px;}
+  .foot-brand p{font-size:13px;color:var(--grain);max-width:220px;line-height:1.6;}
+  .foot-col h4{font-size:12px;color:var(--grain);letter-spacing:0.1em;margin-bottom:14px;text-transform:uppercase;}
+  .foot-col a{display:block;font-size:13px;color:#C9CCD3;margin-bottom:10px;}
+  .foot-col a:hover{color:var(--white);}
+  .foot-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:26px;flex-wrap:wrap;gap:14px;}
+  .timecode{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--safelight);}
+  .foot-fine{font-size:12px;color:var(--grain);}
+
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1;transform:translateY(0);}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none;}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <nav class="wrap">
+    <div class="logo display"><span class="dot"></span>RUSHES</div>
+    <div class="navlinks">
+      <a href="#workflow">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#character-styles">Characters</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a href="#start" class="cta">Try Rushes free</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-spotlight" id="heroSpotlight"></div>
+    <div class="wrap">
+      <div class="pill mono"><b>NEW</b> — full-scene generation, not just clips</div>
+      <h1 class="hero-title display">The AI Film Studio<br>for <span class="accent">real movies.</span></h1>
+      <p class="hero-sub">Every other AI video tool cuts existing footage. Rushes shoots yours from scratch — consistent characters, directed camera moves, a score that follows your cut. Type a scene, get a film.</p>
+      <div class="hero-actions">
+        <a href="#start" class="primary-btn">Try Rushes free</a>
+        <a href="#workflow" class="ghost-btn">See how it works</a>
+      </div>
+      <div class="trust-line">No credit card required · 3 free scenes</div>
+
+      <div class="generate-box reveal">
+        <div class="generate-label mono">TYPE YOUR SCENE</div>
+        <div class="generate-row">
+          <input type="text" id="sceneInput" class="generate-input" placeholder="e.g. rain-lit alley, a courier checks her watch, then breaks into a run..." maxlength="200">
+          <button type="button" id="generateBtn" class="primary-btn generate-btn">Generate</button>
+        </div>
+        <p id="generateNote" class="generate-note">We're not live yet — enter a scene and we'll save it, then email you the moment you can generate it for real.</p>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="filmstrip">
+          <div class="frame"><div class="fill"></div></div>
+          <div class="frame"><div class="fill"></div></div>
+          <div class="frame"><div class="fill"></div></div>
+          <div class="frame"><div class="fill"></div></div>
+          <div class="frame"><div class="fill"></div></div>
+          <div class="frame"><div class="fill"></div></div>
+          <div class="scanbar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflow">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">3-STEP WORKFLOW</div>
+        <h2 class="section-title display">From a written scene to a finished shot</h2>
+        <p class="section-sub">No timeline scrubbing, no clip-stitching. Just describe it — and watch it get shot.</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step-card">
+          <div class="step-num mono">STEP 01 — THE SCRIPT</div>
+          <div class="step-visual">
+            <div class="mock-script">
+              <span class="mock-label mono">EXT. ALLEY — NIGHT</span>
+              <p class="mock-example">"Rain-lit alley, a courier checks her watch, then breaks into a run as a car's headlights sweep past. Handheld, low angle, follow her from behind."</p>
+            </div>
+          </div>
+          <h3>Write it, don't prompt it</h3>
+          <p>Brief the scene the way you'd brief a DP on set — where we are, who's in frame, what the camera's doing. Rushes reads intent, not keyword soup, and starts blocking shots the moment you hit enter.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num mono">STEP 02 — THE DAILIES</div>
+          <div class="step-visual">
+            <div class="mock-dailies">
+              <div class="mock-thumb"><span class="thumb-tag mono">01A</span></div>
+              <div class="mock-thumb"><span class="thumb-tag mono">01B</span></div>
+              <div class="mock-thumb"><span class="thumb-tag mono">01C</span></div>
+              <div class="mock-thumb"><span class="thumb-tag mono">01D</span></div>
+              <div class="mock-thumb pick"><span class="thumb-tag mono">01E ★</span></div>
+              <div class="mock-thumb"><span class="thumb-tag mono">01F</span></div>
+            </div>
+          </div>
+          <h3>Walk the dailies, pick the take</h3>
+          <p>Every generation comes back with alternate angles, readings, and lighting straight into your dailies bin — just like reviewing footage off a real shoot. Star the one that works, the rest stays in the bin.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num mono">STEP 03 — THE RELEASE</div>
+          <div class="step-visual">
+            <div class="mock-release">
+              <span class="mock-label mono">scene_04_alley_final.mov</span>
+              <div class="mock-waveform">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="mock-formats"><span>16:9 — YouTube</span><span>9:16 — Reels</span><span>1:1 — Feed</span></div>
+            </div>
+          </div>
+          <h3>Cut, score, and ship</h3>
+          <p>Assemble your picked takes into a sequence, let the score follow your cut automatically, then export masters sized for feed, screen, or cinema — no re-rendering required per format.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="editor">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">FULL CONTROL</div>
+        <h2 class="section-title display">A real editing bay, not a black box</h2>
+        <p class="section-sub">Trim, reorder, and remix takes on a timeline that feels like an NLE — because it's built like one, not bolted onto a chat window.</p>
+      </div>
+      <div class="editor-panel reveal">
+        <div class="editor-bar">
+          <span></span><span></span><span></span>
+          <span class="editor-title mono">rushes — scene_04.cut</span>
+        </div>
+        <div class="editor-body">
+          <div class="editor-preview">
+            <div class="editor-playhead"></div>
+            <span class="editor-tc mono">00:00:14:08</span>
+          </div>
+          <div class="timeline">
+            <div class="track-label mono">A1</div>
+            <div class="clip" style="flex:1.4;"></div><div class="clip" style="flex:0.8;"></div><div class="clip" style="flex:1.2;"></div><div class="clip" style="flex:0.6;"></div><div class="clip" style="flex:1;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">EVERYTHING ON SET</div>
+        <h2 class="section-title display">Rushes has the whole crew built in</h2>
+        <p class="section-sub">Every department a real production needs, running automatically behind one interface.</p>
+      </div>
+      <div class="feature-grid reveal">
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></div>
+          <span class="feature-role mono">CASTING DEPT.</span>
+          <h3>Character continuity</h3>
+          <p>Faces, wardrobe, and voice hold steady across every take and every scene — no re-describing your lead each shot.</p>
+        </div>
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4"/></svg></div>
+          <span class="feature-role mono">CAMERA DEPT.</span>
+          <h3>Directed camera moves</h3>
+          <p>"Push in slow, low angle" — Rushes blocks and executes the shot the way a real operator would.</p>
+        </div>
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></div>
+          <span class="feature-role mono">MUSIC DEPT.</span>
+          <h3>Adaptive score</h3>
+          <p>Music and sound design sync to your edit automatically, and shift the moment you re-trim a scene.</p>
+        </div>
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3M8 22h8"/><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/></svg></div>
+          <span class="feature-role mono">SOUND DEPT.</span>
+          <h3>AI voice & dialogue</h3>
+          <p>Cast a distinct voice per character and keep line delivery consistent across every scene they appear in.</p>
+        </div>
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18M9 3v18"/></svg></div>
+          <span class="feature-role mono">POST DEPT.</span>
+          <h3>Any aspect, one master</h3>
+          <p>Reframe a single shoot for feed, screen, and cinema — no re-generating a single frame for each format.</p>
+        </div>
+        <div class="feature-tile">
+          <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg></div>
+          <span class="feature-role mono">EDITORIAL DEPT.</span>
+          <h3>Dailies bin</h3>
+          <p>Every take organized by scene and roll, the way a script supervisor would log it — nothing lost in a chat log.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="stats">
+    <div class="wrap">
+      <div class="stats-banner reveal">
+        <div class="section-tag mono">SINCE LAUNCH</div>
+        <div class="big display">Built for creators shooting the next wave of AI film</div>
+        <div class="stats-row">
+          <div class="stat"><b class="mono">3</b><span>FREE SCENES TO START</span></div>
+          <div class="stat"><b class="mono">4K</b><span>EXPORT ON PAID PLANS</span></div>
+          <div class="stat"><b class="mono">24/7</b><span>RENDER QUEUE</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="character-styles">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">CAST YOUR LOOK</div>
+        <h2 class="section-title display">Characters for every kind of production</h2>
+        <p class="section-sub">From stylized shorts to photoreal feature work — pick the look, Rushes keeps it consistent scene to scene.</p>
+      </div>
+      <div class="style-grid reveal">
+        <div class="style-card">
+          <div class="style-visual style-animated">
+            <svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="animBgGlow" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#C6FF3D" stop-opacity="0.25"/><stop offset="100%" stop-color="#C6FF3D" stop-opacity="0"/></radialGradient>
+                <linearGradient id="animHairM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9FE62F"/><stop offset="100%" stop-color="#7CB824"/></linearGradient>
+                <linearGradient id="animHairF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9AAAF2"/><stop offset="100%" stop-color="#6B7FD8"/></linearGradient>
+              </defs>
+              <ellipse cx="110" cy="80" rx="100" ry="72" fill="url(#animBgGlow)"/>
+              <!-- male character -->
+              <path d="M40 150c1-32 12-52 34-52s33 20 34 52z" fill="#1D2129"/>
+              <circle cx="74" cy="66" r="30" fill="#F0C89A"/>
+              <path d="M44 62c2-22 20-34 30-34s28 10 31 30c-6-6-14-2-16-8-8 8-30 8-38 2-2 6-5 8-7 10z" fill="url(#animHairM)"/>
+              <circle cx="64" cy="68" r="4.2" fill="#12141a"/><circle cx="86" cy="68" r="4.2" fill="#12141a"/>
+              <circle cx="65.4" cy="66.4" r="1.3" fill="#fff"/><circle cx="87.4" cy="66.4" r="1.3" fill="#fff"/>
+              <path d="M66 84q8 7 16 0" stroke="#12141a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+              <path d="M58 55q6-4 12 0M78 55q6-4 12 0" stroke="#6B4E2E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <!-- female character -->
+              <path d="M118 150c1-30 13-48 34-48s32 18 34 48z" fill="#20242D"/>
+              <circle cx="151" cy="64" r="28" fill="#D9A876"/>
+              <path d="M120 58c4-24 20-32 31-32s26 8 29 28c2 14-2 22-4 26-1-10-4-16-8-18 2 8-2 12-6 14 1-8-3-12-8-12-10 0-16 4-22 12-2-6-6-4-8-4-2-6-4-10-4-14z" fill="url(#animHairF)"/>
+              <circle cx="142" cy="66" r="3.9" fill="#12141a"/><circle cx="162" cy="66" r="3.9" fill="#12141a"/>
+              <circle cx="143.3" cy="64.4" r="1.2" fill="#fff"/><circle cx="163.3" cy="64.4" r="1.2" fill="#fff"/>
+              <path d="M144 81q7 6 14 0" stroke="#12141a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <circle cx="131" cy="72" r="4" fill="#E8879A" opacity="0.6"/><circle cx="171" cy="72" r="4" fill="#E8879A" opacity="0.6"/>
+            </svg>
+          </div>
+          <span class="style-tier mono">SHORT · FEATURE</span>
+          <h3>Animated</h3>
+          <p>Stylized, illustrated characters for shorts, explainers, and stories that don't need to look real to feel real.</p>
+        </div>
+        <div class="style-card premium">
+          <div class="style-visual style-realistic">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <span class="readout">MODEL · PHOTOREAL-V3</span>
+            <span class="rec"><span class="rdot"></span>LIVE</span>
+            <div class="sweep"></div>
+            <svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="realBgGlow" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#F5F3EE" stop-opacity="0.16"/><stop offset="100%" stop-color="#F5F3EE" stop-opacity="0"/></radialGradient>
+                <linearGradient id="skinM" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#C39A76"/><stop offset="45%" stop-color="#A9805F"/><stop offset="80%" stop-color="#7d5c44"/><stop offset="100%" stop-color="#4f3a2c"/></linearGradient>
+                <linearGradient id="skinF" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#F6D9B8"/><stop offset="45%" stop-color="#EAC29B"/><stop offset="80%" stop-color="#c39a76"/><stop offset="100%" stop-color="#8a6a52"/></linearGradient>
+                <linearGradient id="hairM" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0%" stop-color="#4a3220"/><stop offset="60%" stop-color="#2a1c10"/><stop offset="100%" stop-color="#120c07"/></linearGradient>
+                <linearGradient id="hairF" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0%" stop-color="#5c4028"/><stop offset="60%" stop-color="#3a2716"/><stop offset="100%" stop-color="#1c130c"/></linearGradient>
+                <linearGradient id="jacketM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2c313c"/><stop offset="100%" stop-color="#181b22"/></linearGradient>
+                <linearGradient id="jacketF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#323743"/><stop offset="100%" stop-color="#1c2029"/></linearGradient>
+                <linearGradient id="rimLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#C6FF3D" stop-opacity="0.9"/><stop offset="100%" stop-color="#C6FF3D" stop-opacity="0"/></linearGradient>
+              </defs>
+              <ellipse cx="110" cy="66" rx="108" ry="78" fill="url(#realBgGlow)"/>
+              <!-- male -->
+              <path d="M38 152c1.5-30 8-52 20-58-4 10-2 18 4 22 6-8 8-16 10-22 6 8 20 8 26 0 2 6 4 14 10 22 6-4 8-12 4-22 12 6 18 28 20 58z" fill="url(#jacketM)"/>
+              <path d="M38 152c1-20 4-38 10-48" stroke="url(#rimLight)" stroke-width="1.6" fill="none" opacity="0.5"/>
+              <ellipse cx="70" cy="58" rx="25.5" ry="30.5" fill="url(#skinM)"/>
+              <path d="M45 52c1-18 12-32 25-32s24 12 26 30c1 8-1 14-3 18-1-8-3-6-4-14-8 6-30 6-38-2-1 6-4 8-6 10-1-4-1-8 0-10z" fill="url(#hairM)"/>
+              <path d="M44 56c1-6 3-11 6-15" stroke="#C6FF3D" stroke-width="1.1" fill="none" opacity="0.45" stroke-linecap="round"/>
+              <path d="M60 56c-2 2-2 6 0 8M80 56c2 2 2 6 0 8" stroke="#3a2a1c" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <ellipse cx="61" cy="58" rx="2.6" ry="3.2" fill="#12141a"/><ellipse cx="79" cy="58" rx="2.6" ry="3.2" fill="#12141a"/>
+              <circle cx="62.2" cy="56.3" r="1" fill="#fff"/><circle cx="80.2" cy="56.3" r="1" fill="#fff"/>
+              <path d="M61.8 56.6q0.6-0.4 1.2 0M78 56.6q0.6-0.4 1.2 0" stroke="#0a0a0a" stroke-width="1.2" fill="none"/>
+              <path d="M69 62c0 3-2 6-2 8 1 1 3 1 4 0" stroke="#5c4433" stroke-width="1.3" fill="none" stroke-linecap="round" opacity="0.7"/>
+              <path d="M62 76q8 5 16 0" stroke="#2b1c12" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+              <ellipse cx="55" cy="70" rx="4" ry="2.6" fill="#c17a52" opacity="0.28"/>
+              <!-- female -->
+              <path d="M116 152c1.5-28 8-48 20-54-3 9-1 16 3 20 3-9 12-9 15 0 4-4 6-11 3-20 12 6 19 26 20 54z" fill="url(#jacketF)"/>
+              <path d="M116 152c1-18 4-34 9-44" stroke="url(#rimLight)" stroke-width="1.6" fill="none" opacity="0.5"/>
+              <ellipse cx="150" cy="62" rx="24.5" ry="29.5" fill="url(#skinF)"/>
+              <path d="M124 54c3-22 16-30 27-30s24 8 27 26c2 12-2 20-5 24 0-8-4-8-5-16-9 8-32 8-40-2-2 6-4 6-4-2z" fill="url(#hairF)"/>
+              <path d="M120 66c3 14 6 26 6 30M180 66c-3 14-6 26-6 30" stroke="url(#hairF)" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <path d="M126 50c1-6 3-10 6-14" stroke="#C6FF3D" stroke-width="1.1" fill="none" opacity="0.45" stroke-linecap="round"/>
+              <ellipse cx="141" cy="62" rx="2.5" ry="3.1" fill="#12141a"/><ellipse cx="159" cy="62" rx="2.5" ry="3.1" fill="#12141a"/>
+              <circle cx="142.2" cy="60.3" r="0.9" fill="#fff"/><circle cx="160.2" cy="60.3" r="0.9" fill="#fff"/>
+              <path d="M141.6 60.6q0.6-0.4 1.2 0M158 60.6q0.6-0.4 1.2 0" stroke="#0a0a0a" stroke-width="1.2" fill="none"/>
+              <path d="M143 80q7 5 14 0" stroke="#7a3d3d" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.75"/>
+              <circle cx="132" cy="70" r="3.6" fill="#E8879A" opacity="0.4"/><circle cx="168" cy="70" r="3.6" fill="#E8879A" opacity="0.4"/>
+            </svg>
+          </div>
+          <span class="style-tier mono">FEATURE · STUDIO</span>
+          <h3>Realistic</h3>
+          <p>Photoreal male and female characters with consistent faces, skin, and wardrobe across every take.</p>
+          <div class="consistency-strip">
+            <div class="c-frame c-real"></div><div class="c-frame c-real"></div><div class="c-frame c-real"></div>
+            <span class="c-check">✓ SAME FACE, 3 TAKES</span>
+          </div>
+        </div>
+        <div class="style-card premium">
+          <div class="style-visual style-stylized">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <span class="readout">LORA · CUSTOM-04</span>
+            <span class="rec"><span class="rdot"></span>LIVE</span>
+            <div class="sweep"></div>
+            <svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="noirG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB066"/><stop offset="50%" stop-color="#FF8A3D"/><stop offset="100%" stop-color="#B5341F"/></linearGradient>
+                <linearGradient id="noirG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B8C4FF"/><stop offset="50%" stop-color="#8F9CE8"/><stop offset="100%" stop-color="#3a2e5e"/></linearGradient>
+                <radialGradient id="stylBgGlow" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#FF8A3D" stop-opacity="0.2"/><stop offset="100%" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
+                <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#C6FF3D" stop-opacity="0"/><stop offset="50%" stop-color="#C6FF3D" stop-opacity="0.9"/><stop offset="100%" stop-color="#C6FF3D" stop-opacity="0"/></linearGradient>
+              </defs>
+              <ellipse cx="110" cy="76" rx="108" ry="78" fill="url(#stylBgGlow)"/>
+              <!-- brushstroke silhouette, character A (paint/noir) -->
+              <path d="M56 148c-4-34 2-56 20-64-6 10-2 20 8 22 8 2 16-6 16-16 10 10 10 30 6 58z" fill="url(#noirG)"/>
+              <path d="M62 92c6-10 24-12 32-2" stroke="#12141a" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
+              <polygon points="71,58 84,71 79,97 61,97 57,71" fill="#12141a"/>
+              <path d="M63 76l7-6 7 6M83 76l7-6 7 6" stroke="#FFD9A0" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.8"/>
+              <path d="M65 88q6 4 12 0" stroke="#FFD9A0" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <rect x="30" y="118" width="80" height="1.5" fill="url(#goldLine)"/>
+              <!-- brushstroke silhouette, character B (cool tone) -->
+              <path d="M138 150c-3-32 3-52 20-58-5 9-1 18 8 20 7 2 14-5 14-14 9 9 9 28 5 52z" fill="url(#noirG2)"/>
+              <polygon points="151,64 163,76 158,99 142,99 138,76" fill="#12141a"/>
+              <path d="M145 79l6-5 6 5M161 79l6-5 6 5" stroke="#DCE4FF" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+              <path d="M147 92q6 4 12 0" stroke="#DCE4FF" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <rect x="112" y="122" width="78" height="1.5" fill="url(#goldLine)"/>
+              <!-- paint spatter / light leak accents -->
+              <circle cx="16" cy="24" r="3.6" fill="#C6FF3D" opacity="0.85"/><circle cx="202" cy="16" r="2.6" fill="#C6FF3D" opacity="0.7"/>
+              <circle cx="192" cy="132" r="2.4" fill="#FF8A3D" opacity="0.75"/><circle cx="22" cy="136" r="2" fill="#8F9CE8" opacity="0.65"/>
+              <path d="M8 100c6-2 10 2 8 8" stroke="#C6FF3D" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.55"/>
+              <path d="M204 96c-6-2-10 2-8 8" stroke="#8F9CE8" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.5"/>
+            </svg>
+          </div>
+          <span class="style-tier mono">STUDIO ONLY</span>
+          <h3>Custom & stylized</h3>
+          <p>Noir, anime, claymation, painterly — train a custom look once, reuse it across every scene you shoot.</p>
+          <div class="consistency-strip">
+            <div class="c-frame c-styl"></div><div class="c-frame c-styl"></div><div class="c-frame c-styl"></div>
+            <span class="c-check">✓ ONE STYLE, EVERY SCENE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">RELEASE FORMATS</div>
+        <h2 class="section-title display">Pick the size of your production</h2>
+        <p class="section-sub">Start free, upgrade when you're shipping regularly.</p>
+      </div>
+      <div class="pricing-grid reveal">
+        <div class="plan">
+          <div class="plan-slate mono">FORMAT 01</div>
+          <div class="plan-name display">Short</div>
+          <div class="plan-price">Free — <b>$0</b>/mo</div>
+          <ul>
+            <li>3 scenes per month</li>
+            <li>720p export</li>
+            <li>Watermarked dailies</li>
+            <li>Community support</li>
+          </ul>
+          <a href="#start" class="ghost-btn">Start shooting</a>
+        </div>
+        <div class="plan featured">
+          <div class="plan-badge mono">MOST USED</div>
+          <div class="plan-slate mono">FORMAT 02</div>
+          <div class="plan-name display">Feature</div>
+          <div class="plan-price">Billed monthly — <b>$39</b>/mo</div>
+          <ul>
+            <li>Unlimited scenes</li>
+            <li>4K export, no watermark</li>
+            <li>Character continuity across scenes</li>
+            <li>Priority render queue</li>
+          </ul>
+          <a href="#start" class="primary-btn">Start shooting</a>
+        </div>
+        <div class="plan">
+          <div class="plan-slate mono">FORMAT 03</div>
+          <div class="plan-name display">Studio</div>
+          <div class="plan-price">Talk to us — <b>Custom</b></div>
+          <ul>
+            <li>Photorealistic AI models & characters — male and female</li>
+            <li>Team seats & shared bins</li>
+            <li>Custom voice & character models</li>
+            <li>API access for pipelines</li>
+            <li>Dedicated support</li>
+          </ul>
+          <a href="#start" class="ghost-btn">Contact sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="testimonials">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">FROM THE CUTTING ROOM</div>
+        <h2 class="section-title display">What early creators are saying</h2>
+      </div>
+      <div class="testi-grid reveal">
+        <div class="testi-card">
+          <div class="testi-head">
+            <div class="avatar avatar-1">M<span class="platform-badge yt">▶</span></div>
+            <div>
+              <div class="testi-name">Mara Lindqvist</div>
+              <div class="testi-handle mono">@mara.films · 42K followers</div>
+            </div>
+          </div>
+          <p>First AI tool where my lead character actually looks the same in scene four as scene one.</p>
+          <div class="testi-foot mono">SHORT FILM CREATOR</div>
+        </div>
+        <div class="testi-card">
+          <div class="testi-head">
+            <div class="avatar avatar-2">J<span class="platform-badge ig">◎</span></div>
+            <div>
+              <div class="testi-name">Jonah Reyes</div>
+              <div class="testi-handle mono">@jonahdirects · 18K followers</div>
+            </div>
+          </div>
+          <p>The camera direction actually listens. "Push in slow" does what I mean, every time.</p>
+          <div class="testi-foot mono">INDIE DIRECTOR</div>
+        </div>
+        <div class="testi-card">
+          <div class="testi-head">
+            <div class="avatar avatar-3">P<span class="platform-badge yt">▶</span></div>
+            <div>
+              <div class="testi-name">Priya Nair</div>
+              <div class="testi-handle mono">@priyacuts · 96K followers</div>
+            </div>
+          </div>
+          <p>Cut a whole short in an afternoon that would've taken a week to storyboard and shoot.</p>
+          <div class="testi-foot mono">YOUTUBE CREATOR</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="founder-section">
+    <div class="wrap">
+      <div class="founder-solo reveal">
+        <div class="avatar avatar-1 founder-avatar">R</div>
+        <div class="founder-solo-tag mono">SOLO FOUNDER</div>
+        <h2 class="section-title display" style="margin-top:14px;">Built by one person, tired of re-prompting</h2>
+        <p class="founder-solo-copy">Rushes started because I kept losing character consistency the moment a scene changed — re-describing the same lead in every single generation. So I built a pipeline that treats a film like a film: script, dailies, cut, release. Early days, built in public, and I read every reply.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="section-tag mono">QUESTIONS</div>
+        <h2 class="section-title display">Frequently asked</h2>
+      </div>
+      <div class="faq reveal">
+        <div class="faq-item">
+          <div class="faq-q">Can I cancel anytime? <span class="plus">+</span></div>
+          <div class="faq-a"><p>Yes, plans are month-to-month with no lock-in — cancel from your account settings anytime.</p></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">How is this different from clip tools like Crayo? <span class="plus">+</span></div>
+          <div class="faq-a"><p>Clip tools edit existing footage into shorts. Rushes generates original footage from a written scene, with characters and cameras that stay consistent across an entire film — not a single clip.</p></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">What counts as a "scene"? <span class="plus">+</span></div>
+          <div class="faq-a"><p>One generated shot sequence from a single scene description, including alternate takes in your dailies bin.</p></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Can I use my own voice or likeness? <span class="plus">+</span></div>
+          <div class="faq-a"><p>Custom character and voice models are available on the Studio plan — reach out and we'll get you set up.</p></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Do unused scenes roll over? <span class="plus">+</span></div>
+          <div class="faq-a"><p>Free tier resets monthly and doesn't roll over. Feature and Studio plans include unlimited scenes.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="banner" id="start">
+    <div class="wrap">
+      <h2 class="banner-title display">Roll camera. <span class="accent">Action.</span></h2>
+      <p class="hero-sub" style="margin:18px auto 0;">Join the waitlist — you'll be first in line for 3 free scenes the moment we launch.</p>
+      <form class="banner-form" id="waitlist-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+        <input type="email" name="email" placeholder="you@studio.com" required aria-label="Email address">
+        <button type="submit" class="primary-btn">Join the waitlist</button>
+      </form>
+      <p id="waitlist-status" style="margin-top:12px;font-size:13px;color:var(--grain);"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="logo display"><span class="dot"></span>RUSHES</div>
+        <p>The AI film studio. Type a scene, get a film — with the whole crew (camera, casting, score, and post) built into one pipeline.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <a href="#workflow">3-step workflow</a>
+        <a href="#editor">Editing bay</a>
+        <a href="#character-styles">Character styles</a>
+        <a href="#features">Character continuity</a>
+        <a href="#features">Camera direction</a>
+        <a href="#features">Adaptive score</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div class="foot-col">
+        <h4>Use cases</h4>
+        <a href="#testimonials">Short film creators</a>
+        <a href="#testimonials">Indie directors</a>
+        <a href="#testimonials">YouTube creators</a>
+        <a href="#pricing">Content studios & agencies</a>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <a href="#founder-section">About</a>
+        <a href="#faq">FAQ</a>
+        <a href="#start">Contact</a>
+      </div>
+      <div class="foot-col">
+        <h4>Legal</h4>
+        <a href="#">Terms</a>
+        <a href="#">Privacy</a>
+        <a href="#">Refund policy</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span class="timecode" id="timecode">00:00:00:00</span>
+      <span class="foot-fine">© 2026 Rushes. All footage generated, none of it shot.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // scroll progress bar
+  const progressBar = document.getElementById('scrollProgress');
+  function updateProgress(){
+    const h = document.documentElement;
+    const scrolled = h.scrollTop;
+    const max = h.scrollHeight - h.clientHeight;
+    progressBar.style.width = max > 0 ? (scrolled/max*100) + '%' : '0%';
+  }
+  document.addEventListener('scroll', updateProgress, {passive:true});
+  updateProgress();
+
+  // hero cursor spotlight
+  const spotlight = document.getElementById('heroSpotlight');
+  const heroEl = document.querySelector('.hero');
+  if(spotlight && heroEl && !reduceMotion && window.matchMedia('(min-width:800px)').matches){
+    heroEl.addEventListener('mousemove', (e)=>{
+      const rect = heroEl.getBoundingClientRect();
+      spotlight.style.left = (e.clientX - rect.left) + 'px';
+      spotlight.style.top = (e.clientY - rect.top) + 'px';
+    });
+  }
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:0.12});
+  revealEls.forEach(el=>io.observe(el));
+
+  // FAQ accordion
+  document.querySelectorAll('.faq-item').forEach(item=>{
+    item.querySelector('.faq-q').addEventListener('click', ()=>{
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(o=>o.classList.remove('open'));
+      if(!wasOpen) item.classList.add('open');
+    });
+  });
+
+  // running timecode in footer
+  const tc = document.getElementById('timecode');
+  let frame = 0;
+  function pad(n){ return n.toString().padStart(2,'0'); }
+  function tick(){
+    frame++;
+    const fps = 24;
+    const totalSec = Math.floor(frame/fps);
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    const f = frame%fps;
+    tc.textContent = `${pad(h)}:${pad(m)}:${pad(s)}:${pad(f)}`;
+    if(!reduceMotion) requestAnimationFrame(tick); else tc.textContent = "00:00:00:00";
+  }
+  requestAnimationFrame(tick);
+
+  // hero "Generate" -> honestly captures the scene idea, no fake generation
+  const generateBtn = document.getElementById('generateBtn');
+  const sceneInput = document.getElementById('sceneInput');
+  const generateNote = document.getElementById('generateNote');
+  const FORM_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
+  generateBtn.addEventListener('click', async ()=>{
+    const scene = sceneInput.value.trim();
+    if(!scene){
+      generateNote.textContent = 'Type a scene first — even a rough one works.';
+      generateNote.style.color = 'var(--safelight)';
+      return;
+    }
+    const originalLabel = generateBtn.textContent;
+    generateBtn.textContent = 'Saving...';
+    generateBtn.disabled = true;
+    try{
+      const fd = new FormData();
+      fd.append('scene_request', scene);
+      fd.append('source', 'hero-generate-button');
+      const res = await fetch(FORM_ENDPOINT, { method:'POST', body: fd, headers:{'Accept':'application/json'} });
+      if(res.ok){
+        generateBtn.textContent = 'Saved ✓';
+        generateNote.textContent = 'Got it — we saved your scene idea and will email you the moment you can generate it for real.';
+        generateNote.style.color = 'var(--grain)';
+      } else {
+        generateBtn.textContent = originalLabel;
+        generateBtn.disabled = false;
+        generateNote.textContent = 'Something went wrong — try again.';
+        generateNote.style.color = 'var(--safelight)';
+      }
+    } catch(err){
+      generateBtn.textContent = originalLabel;
+      generateBtn.disabled = false;
+      generateNote.textContent = 'Something went wrong — try again.';
+      generateNote.style.color = 'var(--safelight)';
+    }
+  });
+
+  // waitlist form -> Formspree
+  const waitlistForm = document.getElementById('waitlist-form');
+  const waitlistStatus = document.getElementById('waitlist-status');
+  waitlistForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const btn = waitlistForm.querySelector('button');
+    const originalLabel = btn.textContent;
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+    try{
+      const res = await fetch(waitlistForm.action, {
+        method: 'POST',
+        body: new FormData(waitlistForm),
+        headers: { 'Accept': 'application/json' }
+      });
+      if(res.ok){
+        btn.textContent = 'You\'re on the list';
+        waitlistForm.reset();
+      } else {
+        btn.textContent = originalLabel;
+        btn.disabled = false;
+        waitlistStatus.textContent = 'Something went wrong — try again.';
+      }
+    } catch(err){
+      btn.textContent = originalLabel;
+      btn.disabled = false;
+      waitlistStatus.textContent = 'Something went wrong — try again.';
+    }
+  });
+</script>
+</body>
+</html>
